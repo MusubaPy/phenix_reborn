@@ -42,9 +42,12 @@ RUN_ARGS=(
   "-e" "GIT_SSH_COMMAND=ssh -o StrictHostKeyChecking=no"
 )
 
-# Проброс .gitconfig для работы с Git
-if [[ -f "$HOME/.gitconfig" ]]; then
-  RUN_ARGS+=("-v" "$HOME/.gitconfig:/root/.gitconfig:ro")
+# Передаем Git конфигурацию через переменные окружения
+if command -v git >/dev/null 2>&1; then
+  GIT_USER_NAME=$(git config --global user.name 2>/dev/null || echo "")
+  GIT_USER_EMAIL=$(git config --global user.email 2>/dev/null || echo "")
+  [[ -n "${GIT_USER_NAME}" ]] && RUN_ARGS+=("-e" "GIT_AUTHOR_NAME=${GIT_USER_NAME}" "-e" "GIT_COMMITTER_NAME=${GIT_USER_NAME}")
+  [[ -n "${GIT_USER_EMAIL}" ]] && RUN_ARGS+=("-e" "GIT_AUTHOR_EMAIL=${GIT_USER_EMAIL}" "-e" "GIT_COMMITTER_EMAIL=${GIT_USER_EMAIL}")
 fi
 
 # Проброс SSH agent для аутентификации GitHub

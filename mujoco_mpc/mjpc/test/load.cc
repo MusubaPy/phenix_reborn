@@ -33,9 +33,7 @@ static std::string RelativeTestModelPath(std::string_view path) {
 mjModel* LoadTestModel(std::string_view path) {
   // filename
   char filename[1024];
-  const std::string path_str =
-      RelativeTestModelPath(path);
-  mujoco::util_mjpc::strcpy_arr(filename, path_str.c_str());
+  mujoco::util_mjpc::strcpy_arr(filename, RelativeTestModelPath(path).c_str());
 
   // load model
   char loadError[1024] = "";
