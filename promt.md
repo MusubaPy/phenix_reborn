@@ -42,7 +42,7 @@ cmake --build . --config=Release
 ## Быстрые запуски — где что 🔧
 - Основные бинарники:
 ```bash
-MJPC_CSV_LOG=logs/quadruped_mod_alex_log.csv build/bin/mjpc --task "Quadruped Flat"
+build/bin/mjpc --task "Quadruped Flat"
 ```
 
 
