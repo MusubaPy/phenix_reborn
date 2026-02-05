@@ -201,10 +201,29 @@ add_custom_target(
           ${CMAKE_CURRENT_BINARY_DIR}/manipulation/panda_robotiq.xml
   COMMENT "Copying Menagerie and dm_control assets into binary directory")
 
-add_custom_target(copy_resources ALL
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_BINARY_DIR}
+# Copy individual task files so that changes to source files trigger rebuilds.
+# Use explicit OUTPUT/DEPENDS per-file instead of a single copy_directory call.
+file(GLOB_RECURSE TASK_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "*")
+set(COPIED_TASK_FILES)
+foreach(TASK_FILE ${TASK_FILES})
+  # Skip cmake generated files if any accidentally present in source dir
+  if(TASK_FILE STREQUAL "CMakeLists.txt")
+    continue()
+  endif()
+  set(SRC "${CMAKE_CURRENT_SOURCE_DIR}/${TASK_FILE}")
+  set(DST "${CMAKE_CURRENT_BINARY_DIR}/${TASK_FILE}")
+  get_filename_component(DST_DIR ${DST} DIRECTORY)
+  add_custom_command(
+    OUTPUT "${DST}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${DST_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy "${SRC}" "${DST}"
+    DEPENDS "${SRC}"
+    VERBATIM
+    )
+  list(APPEND COPIED_TASK_FILES "${DST}")
+endforeach()
+
+add_custom_target(copy_resources ALL DEPENDS ${COPIED_TASK_FILES}
         COMMENT "Copying tasks into binary directory")
 
 add_dependencies(copy_model_resources copy_resources)
