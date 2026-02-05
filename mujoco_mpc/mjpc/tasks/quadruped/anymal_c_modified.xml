@@ -123,11 +123,43 @@
       <geom material="bottom_shell" mesh="bottom_shell" class="anymal_visual"/>
       <geom material="remote" mesh="remote" class="anymal_visual"/>
       <geom material="handle" mesh="handle" class="anymal_visual"/>
+      <geom material="battery" mesh="battery" class="anymal_visual"/>
+      
+      <!-- Front face cameras -->
       <geom pos="0.4145 0 0" material="face" mesh="face" class="anymal_visual"/>
       <geom class="anymal_collision" size="0.055 0.07 0.09" pos="0.4695 0 0" type="box"/>
       <geom class="anymal_collision" size="0.09 0.055" pos="0.4695 0.07 0" quat="1 0 1 0"/>
       <geom class="anymal_collision" size="0.09 0.055" pos="0.4695 -0.07 0" quat="1 0 1 0"/>
-      <geom material="battery" mesh="battery" class="anymal_visual"/>
+      <geom pos="0.46165 0 -0.0292" quat="0.965926 0 0.258819 0" material="depth_camera" mesh="depth_camera"
+        class="anymal_visual"/>
+      <geom pos="0.513 0 0.01497" material="wide_angle_camera" mesh="wide_angle_camera" class="anymal_visual"/>
+      
+      <!-- Rear face cameras -->
+      <geom pos="-0.4145 0 0" material="face" mesh="face" class="anymal_visual" quat="0 0 0 1"/>
+      <geom class="anymal_collision" size="0.055 0.07 0.09" pos="-0.4695 0 0" quat="0 0 0 1" type="box"/>
+      <geom class="anymal_collision" size="0.09 0.055" pos="-0.4695 -0.07 0" quat="0 -1 0 1"/>
+      <geom class="anymal_collision" size="0.09 0.055" pos="-0.4695 0.07 0" quat="0 -1 0 1"/>
+      <geom pos="-0.46165 0 -0.0292" quat="0 -0.258819 0 0.965926" material="depth_camera" mesh="depth_camera"
+        class="anymal_visual"/>
+      <geom pos="-0.513 0 0.01497" material="wide_angle_camera" mesh="wide_angle_camera" class="anymal_visual" quat="0 0 0 1"/>
+      
+      <!-- Side cameras -->
+      <geom pos="0 0.07646 0.02905" quat="0.683013 -0.183013 0.183013 0.683013" material="depth_camera"
+        mesh="depth_camera" class="anymal_visual"/>
+      <geom pos="0 -0.07646 0.02905" quat="0.683013 0.183013 0.183013 -0.683013" material="depth_camera"
+        mesh="depth_camera" class="anymal_visual"/>
+      
+      <!-- Lidar on rear -->
+      <geom pos="-0.364 0 0.0735" material="lidar_cage" mesh="lidar_cage" class="anymal_visual"/>
+      <geom class="anymal_collision" size="0.07 0.06" pos="-0.364 0 0.1335"/>
+      <geom pos="-0.364 0 0.1422" quat="1 0 0 -1" material="lidar" mesh="lidar" class="anymal_visual"/>
+      
+      <!-- Drive units at hip mounts -->
+      <geom pos="0.2999 0.104 0" quat="0.258819 0.965926 0 0" material="drive" mesh="drive" class="anymal_visual"/>
+      <geom pos="0.2999 -0.104 0" quat="0.258819 -0.965926 0 0" material="drive" mesh="drive" class="anymal_visual"/>
+      <geom pos="-0.2999 0.104 0" quat="0 0 0.965926 -0.258819" material="drive" mesh="drive" class="anymal_visual"/>
+      <geom pos="-0.2999 -0.104 0" quat="0 0 -0.965926 -0.258819" material="drive" mesh="drive" class="anymal_visual"/>
+      
       <geom material="hatch" mesh="hatch" class="anymal_visual" pos="0.116 0 0.073"/>
       
       <!-- Front Left leg (LF -> FL) -->
