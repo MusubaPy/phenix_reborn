@@ -116,13 +116,13 @@ class QuadrupedFlat : public Task {
     constexpr static double kAutoGaitMinTime = 1;     // second
 
     // target torso height over feet when quadrupedal
-    constexpr static double kHeightQuadruped = 0.25;  // meter
+    constexpr static double kHeightQuadruped = 0.52;  // meter
 
     // target torso height over feet when bipedal
-    constexpr static double kHeightBiped = 0.6;       // meter
+    constexpr static double kHeightBiped = 0.85;       // meter
 
     // radius of foot geoms
-    constexpr static double kFootRadius = 0.02;       // meter
+    constexpr static double kFootRadius = 0.03;       // meter
 
     // below this target yaw velocity, walk straight
     constexpr static double kMinAngvel = 0.01;        // radian/second
@@ -131,13 +131,13 @@ class QuadrupedFlat : public Task {
     constexpr static double kJointPostureGain[3] = {2, 1, 1};  // unitless
 
     // flip: crouching height, from which leap is initiated
-    constexpr static double kCrouchHeight = 0.15;     // meter
+    constexpr static double kCrouchHeight = 0.35;     // meter
 
     // flip: leap height, beginning of flight phase
-    constexpr static double kLeapHeight = 0.5;        // meter
+    constexpr static double kLeapHeight = 0.8;        // meter
 
     // flip: maximum height of flight phase
-    constexpr static double kMaxHeight = 0.8;         // meter
+    constexpr static double kMaxHeight = 1.1;         // meter
 
     //  ============  methods  ============
     // return internal phase clock
