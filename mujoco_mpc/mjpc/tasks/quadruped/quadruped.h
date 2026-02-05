@@ -239,7 +239,7 @@ class QuadrupedFlat : public Task {
 
  protected:
   std::unique_ptr<mjpc::ResidualFn> ResidualLocked() const override {
-    return std::make_unique<ResidualFn>(residual_);
+    return std::make_unique<ResidualFn>(this);
   }
   ResidualFn* InternalResidual() override { return &residual_; }
 

@@ -26,6 +26,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <bit>
 
 // DEEPMIND INTERNAL IMPORT
 #include <absl/container/flat_hash_map.h>
@@ -116,11 +117,17 @@ void Clamp(double* x, const double* bounds, int n) {
 }
 
 int ReinterpretAsInt(double value) {
-  return *std::launder(reinterpret_cast<const int*>(&value));
+  // Interpret the raw bits of the `double` as an integer value in a
+  // well-defined way. Using std::bit_cast avoids undefined behavior from
+  // pointer reinterpreting and strict-aliasing rules.
+  int64_t bits = std::bit_cast<int64_t>(value);
+  return static_cast<int>(bits);
 }
 
 double ReinterpretAsDouble(int64_t value) {
-  return *std::launder(reinterpret_cast<const double*>(&value));
+  // Use std::bit_cast to convert from integer bit pattern to a double
+  // preserving the underlying representation safely.
+  return std::bit_cast<double>(value);
 }
 
 absl::flat_hash_map<std::string, std::vector<std::string>>
