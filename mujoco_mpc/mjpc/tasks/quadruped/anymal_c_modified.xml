@@ -93,7 +93,7 @@
     <mesh file="assets/lidar.obj"/>
     <mesh file="assets/drive.obj"/>
     <mesh file="assets/hip_l.obj"/>
-    <mesh file="assets/thigh.obj" scale="1.5 1.5 1.5"/>
+    <mesh file="assets/thigh.obj"/>
     <mesh file="assets/shank_l.obj"/>
     <mesh file="assets/foot.obj"/>
     <mesh file="assets/hip_r.obj"/>
@@ -316,3 +316,4 @@
 </mujoco>
 
 <!-- test change -->
+<!-- another test 1770324891 -->

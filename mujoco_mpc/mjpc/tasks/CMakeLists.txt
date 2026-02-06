@@ -98,6 +98,11 @@ add_custom_target(
   COMMAND patch -o ${CMAKE_CURRENT_BINARY_DIR}/quadruped/a1_modified.xml
           ${CMAKE_CURRENT_BINARY_DIR}/quadruped/a1.xml
           <${CMAKE_CURRENT_SOURCE_DIR}/quadruped/a1.xml.patch
+  # If we have project-local quadruped assets, copy them *after* the menagerie
+  # assets so local fixes (e.g. a corrected `thigh.obj`) overwrite external ones.
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          ${CMAKE_CURRENT_SOURCE_DIR}/quadruped/assets
+          ${CMAKE_CURRENT_BINARY_DIR}/quadruped/assets
 
   COMMAND ${CMAKE_COMMAND} -E copy_directory
           ${menagerie_SOURCE_DIR}/franka_emika_panda
@@ -204,6 +209,15 @@ add_custom_target(
 # Copy individual task files so that changes to source files trigger rebuilds.
 # Use explicit OUTPUT/DEPENDS per-file instead of a single copy_directory call.
 file(GLOB_RECURSE TASK_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "*")
+
+# Reconfigure when task files are added/modified so new/changed .xml are picked up ✅
+# This makes CMake re-run configuration when files under ${CMAKE_CURRENT_SOURCE_DIR}
+# change (new files are detected), so the per-file copy commands get recreated.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/*"
+  "${CMAKE_CURRENT_SOURCE_DIR}/*/*"
+  "${CMAKE_CURRENT_SOURCE_DIR}/*/*/*")
+
 set(COPIED_TASK_FILES)
 foreach(TASK_FILE ${TASK_FILES})
   # Skip cmake generated files if any accidentally present in source dir
@@ -226,6 +240,9 @@ endforeach()
 add_custom_target(copy_resources ALL DEPENDS ${COPIED_TASK_FILES}
         COMMENT "Copying tasks into binary directory")
 
-add_dependencies(copy_model_resources copy_resources)
+# Ensure menagerie/dm_control model assets are copied first, then our local
+# `mjpc/tasks` files overwrite them. This prevents external assets (e.g. from
+# menagerie unitree_a1) from clobbering manually fixed meshes like `thigh.obj`.
+add_dependencies(copy_resources copy_model_resources)
 
 add_dependencies(libmjpc copy_model_resources)
