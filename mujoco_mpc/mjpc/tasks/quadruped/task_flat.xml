@@ -64,7 +64,8 @@
 
   <default>
     <default class="torque">
-      <general gainprm="40" ctrllimited="true" ctrlrange="-1 1"/>
+      <!-- Increased gainprm to provide larger torque per control unit for ANYmal. -->
+      <general gainprm="100" ctrllimited="true" ctrlrange="-1 1"/>
     </default>
     <default class="task">
       <site rgba="1 0 0 1" size=".02" group="5"/>
@@ -151,7 +152,8 @@
                0 0.4 -0.8
                0 0.4 -0.8
                0 0.4 -0.8
-               0 0.4 -0.8"/>
+               0 0.4 -0.8"
+         ctrl="0 0.4 -0.8 0 0.4 -0.8 0 0.4 -0.8 0 0.4 -0.8"/>
     <key name="crouch"
          qpos="0 0 0.35
                1 0 0 0

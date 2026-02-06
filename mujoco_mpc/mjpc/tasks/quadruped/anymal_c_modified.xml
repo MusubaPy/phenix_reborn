@@ -1,20 +1,21 @@
 <mujoco model="ANYmal C">
+  <compiler angle="radian" meshdir="assets" texturedir="assets" autolimits="true"/>
   <default>
     <default class="anymal_c">
       <geom friction="0.6" margin="0.001" condim="1"/>
       <joint damping="2" frictionloss="0.2" limited="true"/>
       <position kp="50" ctrllimited="true" forcelimited="true" forcerange="-80 80"/>
       <default class="HAA">
-        <joint range="-0.72 0.72"/>
-        <position ctrlrange="-0.72 0.72"/>
-      </default>
-      <default class="HFE">
-        <joint range="-1.5 1.5" ref="0.4"/>
+        <joint range="-1.5 1.5"/>
         <position ctrlrange="-1.5 1.5"/>
       </default>
+      <default class="HFE">
+        <joint range="-3.14 3.14" ref="0.4"/>
+        <position ctrlrange="-2.5 2.5"/>
+      </default>
       <default class="KFE">
-        <joint range="-2.5 0.5" ref="-0.8"/>
-        <position ctrlrange="-2.5 0.5"/>
+        <joint range="-3.14 3.14" ref="-0.8"/>
+        <position ctrlrange="-3.14 3.14"/>
       </default>
       <default class="anymal_visual">
         <geom type="mesh" contype="0" conaffinity="0" group="2"/>

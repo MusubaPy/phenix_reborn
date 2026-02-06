@@ -3,7 +3,7 @@ name: "Opus Agent"
 description: "Премиальный субагент"
 model:
   provider: anthropic
-  name: claude-sonnet-4.5
+  name: claude-opus-4.6
 tools: [ "edit", "search", "runSubagent", "fetch", "read_file", "execute", "web", "agent", "todo" ]
 ---
 Выступай в качестве ассистента исследователя-программиста-робототехника.
