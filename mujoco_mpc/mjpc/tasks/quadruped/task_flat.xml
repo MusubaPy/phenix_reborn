@@ -45,13 +45,13 @@
     <global azimuth="-90"/>
   </visual>
 
-  <statistic extent="1" center="0 0 .5"/>
+  <statistic extent="1" center="0 0 .3"/>
 
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" diffuse="0.5 0.5 0.5" specular="0.3 0.3 0.3"
       directional="true" castshadow="false"/>
     <geom name="floor" size="0 0 0.1" pos="0 0 -0.01" type="plane" material="blue_grid"/>
-     <body name="goal" mocap="true" pos=".3 0 0.52">
+     <body name="goal" mocap="true" pos=".4 0 0.44">
         <geom size="0.12" contype="0" conaffinity="0" rgba="0 1 0 .5" group="2"/>
       </body>
 
@@ -59,13 +59,11 @@
         <geom name="box" class="prop" size="1 1 0.3"/>
       </body>
       <geom name="ramp" class="prop" pos="3.13 2.5 -.18" size="1.6 1 .5" euler="0 -0.2 0"/>
-      <geom name="hill" class="prop" pos="6 6 -5.5" size="6" type="sphere"/>
   </worldbody>
 
   <default>
     <default class="torque">
-      <!-- Increased gainprm to provide larger torque per control unit for ANYmal. -->
-      <general gainprm="100" ctrllimited="true" ctrlrange="-1 1"/>
+      <general gainprm="40" ctrllimited="true" ctrlrange="-1 1"/>
     </default>
     <default class="task">
       <site rgba="1 0 0 1" size=".02" group="5"/>
@@ -81,8 +79,8 @@
     </default>
   </default>
 
-  <!-- modified from: https://github.com/google-deepmind/mujoco_menagerie/tree/main/anybotics_anymal_c -->
-  <include file="anymal_c_modified.xml" />
+  <!-- modified from: https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_a1 -->
+  <include file="a1_modified_patch.xml" />
 
   <actuator>
     <general class="torque" name="FR_hip" joint="FR_hip_joint"/>
@@ -91,12 +89,12 @@
     <general class="torque" name="FL_hip" joint="FL_hip_joint"/>
     <general class="torque" name="FL_thigh" joint="FL_thigh_joint"/>
     <general class="torque" name="FL_calf" joint="FL_calf_joint"/>
-    <general class="torque" name="HR_hip" joint="HR_hip_joint"/>
-    <general class="torque" name="HR_thigh" joint="HR_thigh_joint"/>
-    <general class="torque" name="HR_calf" joint="HR_calf_joint"/>
-    <general class="torque" name="HL_hip" joint="HL_hip_joint"/>
-    <general class="torque" name="HL_thigh" joint="HL_thigh_joint"/>
-    <general class="torque" name="HL_calf" joint="HL_calf_joint"/>
+    <general class="torque" name="RR_hip" joint="RR_hip_joint"/>
+    <general class="torque" name="RR_thigh" joint="RR_thigh_joint"/>
+    <general class="torque" name="RR_calf" joint="RR_calf_joint"/>
+    <general class="torque" name="RL_hip" joint="RL_hip_joint"/>
+    <general class="torque" name="RL_thigh" joint="RL_thigh_joint"/>
+    <general class="torque" name="RL_calf" joint="RL_calf_joint"/>
   </actuator>
 
   <sensor>
@@ -115,8 +113,8 @@
     <framepos name="torso_pos" objtype="site" objname="torso" />
     <framepos name="FR_pos" objtype="site" objname="FR" />
     <framepos name="FL_pos" objtype="site" objname="FL" />
-    <framepos name="HR_pos" objtype="site" objname="HR" />
-    <framepos name="HL_pos" objtype="site" objname="HL" />
+    <framepos name="RR_pos" objtype="site" objname="RR" />
+    <framepos name="RL_pos" objtype="site" objname="RL" />
 
     <jointpos name="pos_FR_hip_joint" joint="FR_hip_joint" />
     <jointpos name="pos_FR_thigh_joint" joint="FR_thigh_joint" />
@@ -124,17 +122,17 @@
     <jointpos name="pos_FL_hip_joint" joint="FL_hip_joint" />
     <jointpos name="pos_FL_thigh_joint" joint="FL_thigh_joint" />
     <jointpos name="pos_FL_calf_joint" joint="FL_calf_joint" />
-    <jointpos name="pos_RR_hip_joint" joint="HR_hip_joint" />
-    <jointpos name="pos_RR_thigh_joint" joint="HR_thigh_joint" />
-    <jointpos name="pos_RR_calf_joint" joint="HR_calf_joint" />
-    <jointpos name="pos_RL_hip_joint" joint="HL_hip_joint" />
-    <jointpos name="pos_RL_thigh_joint" joint="HL_thigh_joint" />
-    <jointpos name="pos_RL_calf_joint" joint="HL_calf_joint" />
+    <jointpos name="pos_RR_hip_joint" joint="RR_hip_joint" />
+    <jointpos name="pos_RR_thigh_joint" joint="RR_thigh_joint" />
+    <jointpos name="pos_RR_calf_joint" joint="RR_calf_joint" />
+    <jointpos name="pos_RL_hip_joint" joint="RL_hip_joint" />
+    <jointpos name="pos_RL_thigh_joint" joint="RL_thigh_joint" />
+    <jointpos name="pos_RL_calf_joint" joint="RL_calf_joint" />
 
     <touch name="FR_touch" site="FR"/>
     <touch name="FL_touch" site="FL"/>
-    <touch name="HR_touch" site="HR"/>
-    <touch name="HL_touch" site="HL"/>
+    <touch name="RR_touch" site="RR"/>
+    <touch name="RL_touch" site="RL"/>
 
     <!-- trace -->
     <framepos      name="trace0" objtype="site" objname="head"/>
@@ -147,20 +145,19 @@
 
   <keyframe>
     <key name="home"
-         qpos="0 0 0.52
+         qpos="0 0 0.43
                1 0 0 0
-               0 0.4 -0.8
-               0 0.4 -0.8
-               0 0.4 -0.8
-               0 0.4 -0.8"
-         ctrl="0 0.4 -0.8 0 0.4 -0.8 0 0.4 -0.8 0 0.4 -0.8"/>
+           0.3 0.9 -1.5
+           -0.3 0.9 -1.5
+           0.3 -0.9 1.5
+           -0.3 -0.9 1.5"/>
     <key name="crouch"
-         qpos="0 0 0.35
+         qpos="-0.0501827 0.00107117 0.143925
                1 0 0 0
-               0 0.2 -1.2
-               0 0.2 -1.2
-               0 0.2 -1.2
-               0 0.2 -1.2"/>
+               0 0 -0.5
+               0 0 -0.5
+               0 0 -0.5
+               0 0 -0.5"/>
 
   </keyframe>
 </mujoco>

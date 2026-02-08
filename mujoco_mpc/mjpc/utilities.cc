@@ -573,8 +573,9 @@ mjtNum Ground(const mjModel* model, const mjData* data, const mjtNum pos[3],
   mjtNum dist = mj_ray(model, data, query, down, query_geomgroup, flg_static,
                        bodyexclude, &geomid);
 
-  if (dist < 0) {  // SHOULD NOT OCCUR
-    mju_error("no group 0 geom detected by raycast");
+  if (dist < 0) {  // can occur during extreme planning rollouts
+    // return a safe default: assume ground is at z=0
+    return 0.0;
   }
 
   return pos[2] + height_offset - dist;

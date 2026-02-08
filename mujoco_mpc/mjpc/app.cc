@@ -39,7 +39,7 @@
 #include "mjpc/threadpool.h"
 #include "mjpc/utilities.h"
 
-ABSL_FLAG(bool, planner_enabled, false,
+ABSL_FLAG(bool, planner_enabled, true,
           "If true, the planner will run on startup");
 ABSL_FLAG(float, sim_percent_realtime, 100,
           "The realtime percentage at which the simulation will be launched.");
@@ -51,6 +51,18 @@ ABSL_FLAG(bool, show_plot, true,
           "If true, the plots will be visible on startup");
 ABSL_FLAG(bool, show_info, true,
           "If true, the infotext panel will be visible on startup");
+ABSL_FLAG(bool, zero_ctrl, false,
+          "If true, force zero controls after policy (debug)" );
+ABSL_FLAG(bool, sine_ctrl, false,
+          "If true, drive a sine on FR_hip (debug)" );
+ABSL_FLAG(bool, joint_pd, false,
+          "If true, add joint-space PD toward keyframe 'home'" );
+ABSL_FLAG(double, joint_pd_kp, 400.0,
+          "Joint PD proportional gain (torque units)" );
+ABSL_FLAG(double, joint_pd_kd, 2.0,
+          "Joint PD derivative gain (torque units)" );
+ABSL_FLAG(double, joint_pd_alpha, 1.0,
+          "Blend factor for PD contribution (0..1)" );
 
 
 namespace {
@@ -86,19 +98,71 @@ void controller(const mjModel* m, mjData* data) {
   if (data != d) {
     return;
   }
+  
   // if simulation:
   if (sim->agent->action_enabled) {
     sim->agent->ActivePlanner().ActionFromPolicy(
         data->ctrl, &sim->agent->state.state()[0],
         sim->agent->state.time());
   }
-  // if noise
-  if (!sim->agent->allocate_enabled && sim->uiloadrequest.load() == 0 &&
-      sim->ctrl_noise_std) {
-    for (int j = 0; j < sim->m->nu; j++) {
-      data->ctrl[j] += ctrlnoise[j];
+
+  // No PD callback needed: position actuators provide built-in PD feedback.
+  // The planner plans in joint-position space, and the actuator computes:
+  //   force = kp*(ctrl - qpos) - kv*qvel, clamped to forcerange.
+
+  // Joint PD: stabilize joints around keyframe "home" across all modes
+  if (absl::GetFlag(FLAGS_joint_pd)) {
+    int home_id = mj_name2id(m, mjOBJ_KEY, "home");
+    const mjtNum* qpos_ref =
+        (home_id >= 0) ? (m->key_qpos + home_id * m->nq) : nullptr;
+    if (qpos_ref) {
+      const double kp = absl::GetFlag(FLAGS_joint_pd_kp);
+      const double kd = absl::GetFlag(FLAGS_joint_pd_kd);
+      const double alpha = absl::GetFlag(FLAGS_joint_pd_alpha);
+      for (int i = 0; i < m->nu; i++) {
+        if (m->actuator_trntype[i] != mjTRN_JOINT) continue;
+        int jntid = m->actuator_trnid[2 * i];
+        if (jntid < 0 || jntid >= m->njnt) continue;
+        int qadr = m->jnt_qposadr[jntid];
+        int vadr = m->jnt_dofadr[jntid];
+        double qerr = qpos_ref[qadr] - data->qpos[qadr];
+        double verr = -data->qvel[vadr];
+        double tau = kp * qerr + kd * verr;
+        double gain = m->actuator_gainprm[10 * i];
+        if (mju_abs(gain) < 1.0e-6) gain = 1.0;
+        double ctrl = alpha * (tau / gain);
+        double lo = m->actuator_ctrlrange[2 * i];
+        double hi = m->actuator_ctrlrange[2 * i + 1];
+        data->ctrl[i] = mju_clip(data->ctrl[i] + ctrl, lo, hi);
+      }
     }
   }
+
+  // // Debug: drive a sine on one actuator (overrides ctrl for that actuator)
+  // if (absl::GetFlag(FLAGS_sine_ctrl)) {
+  //   static int act_id = -1;
+  //   if (act_id < 0) {
+  //     act_id = mj_name2id(m, mjOBJ_ACTUATOR, "FR_hip");
+  //   }
+  //   if (act_id >= 0) {
+  //     const double amp = 0.5;   // fraction of ctrlrange
+  //     const double freq = 1.0;  // Hz
+  //     data->ctrl[act_id] = amp * mju_sin(2.0 * mjPI * freq * data->time);
+  //   }
+  // }
+
+//   // Debug: force zero controls to validate control source
+//   if (absl::GetFlag(FLAGS_zero_ctrl)) {
+//     mju_zero(data->ctrl, m->nu);
+//   }
+//   // std::cout << "Controller called at time " << data->time << ", ctrl[0]: " << data->ctrl[0] << "\n";
+//   // if noise
+//   if (!sim->agent->allocate_enabled && sim->uiloadrequest.load() == 0 &&
+//       sim->ctrl_noise_std) {
+//     for (int j = 0; j < sim->m->nu; j++) {
+//       data->ctrl[j] += ctrlnoise[j];
+//     }
+//   }
 }
 
 // sensor
@@ -235,7 +299,20 @@ void PhysicsLoop(mj::Simulate& sim) {
         int home_id = mj_name2id(mnew, mjOBJ_KEY, "home");
         if (home_id >= 0) {
           mj_resetDataKeyframe(mnew, dnew, home_id);
-          sim.agent->Reset(dnew->ctrl);
+
+          // Warm-start with home joint positions (position actuators)
+          const mjtNum* qpos_ref = mnew->key_qpos + home_id * mnew->nq;
+          std::vector<double> home_ctrl(mnew->nu, 0.0);
+          for (int i = 0; i < mnew->nu; i++) {
+            if (mnew->actuator_trntype[i] != mjTRN_JOINT) continue;
+            int jid = mnew->actuator_trnid[2 * i];
+            if (jid < 0 || jid >= mnew->njnt) continue;
+            int qadr = mnew->jnt_qposadr[jid];
+            home_ctrl[i] = mju_clip(qpos_ref[qadr],
+                mnew->actuator_ctrlrange[2*i], mnew->actuator_ctrlrange[2*i+1]);
+          }
+          mju_copy(dnew->ctrl, home_ctrl.data(), mnew->nu);
+          sim.agent->Reset(home_ctrl.data());
         } else {
           sim.agent->Reset();
         }
@@ -278,6 +355,20 @@ void PhysicsLoop(mj::Simulate& sim) {
 
       if (m) {  // run only if model is present
         sim.agent->ActiveTask()->Transition(m, d);
+
+        // optional per-task time limit (seconds)
+        static bool time_limit_triggered = false;
+        const double time_limit =
+            mjpc::GetNumberOrDefault(0.0, m, "task_time_limit");
+        if (d->time < 1.0e-9) {
+          time_limit_triggered = false;
+        }
+        if (!time_limit_triggered && time_limit > 0.0 &&
+            d->time >= time_limit) {
+          sim.run = 0;
+          time_limit_triggered = true;
+          printf("[SIM] Time limit reached (%.2f s). Pausing.\n", time_limit);
+        }
 
         // running
         if (sim.run) {
@@ -434,7 +525,39 @@ MjpcApp::MjpcApp(std::vector<std::shared_ptr<mjpc::Task>> tasks, int task_id) {
   sim->agent->estimator_enabled = absl::GetFlag(FLAGS_estimator_enabled);
   sim->agent->Initialize(m);
   sim->agent->Allocate();
-  sim->agent->Reset();
+
+  // Warm-start planner with home joint positions.
+  // With position actuators, ctrl = desired joint angle.
+  // The actuator provides built-in PD feedback: force = kp*(ctrl-qpos) - kv*qvel.
+  {
+    int hid = mj_name2id(m, mjOBJ_KEY, "home");
+    if (hid >= 0) {
+      const mjtNum* qpos_ref = m->key_qpos + hid * m->nq;
+
+      // Extract home joint positions as initial ctrl for position actuators
+      std::vector<double> home_ctrl(m->nu, 0.0);
+      for (int i = 0; i < m->nu; i++) {
+        if (m->actuator_trntype[i] != mjTRN_JOINT) continue;
+        int jid = m->actuator_trnid[2 * i];
+        if (jid < 0 || jid >= m->njnt) continue;
+        int qadr = m->jnt_qposadr[jid];
+        home_ctrl[i] = qpos_ref[qadr];
+        // Clamp to ctrlrange
+        home_ctrl[i] = mju_clip(home_ctrl[i],
+            m->actuator_ctrlrange[2*i], m->actuator_ctrlrange[2*i+1]);
+      }
+
+      printf("HOME ctrl (joint positions):");
+      for (int i = 0; i < m->nu; i++) printf(" %.4f", home_ctrl[i]);
+      printf("\n");
+      fflush(stdout);
+
+      mju_copy(d->ctrl, home_ctrl.data(), m->nu);
+      sim->agent->Reset(home_ctrl.data());
+    } else {
+      sim->agent->Reset();
+    }
+  }
   sim->agent->PlotInitialize();
 
   sim->agent->plan_enabled = absl::GetFlag(FLAGS_planner_enabled);

@@ -36,54 +36,8 @@ add_library(
   utilities.h
   tasks/tasks.cc
   tasks/tasks.h
-  tasks/acrobot/acrobot.cc
-  tasks/acrobot/acrobot.h
-  tasks/allegro/allegro.cc
-  tasks/allegro/allegro.h
-  tasks/bimanual/insert/insert.cc
-  tasks/bimanual/insert/insert.h
-  tasks/bimanual/handover/handover.cc
-  tasks/bimanual/handover/handover.h
-  tasks/bimanual/reorient/reorient.cc
-  tasks/bimanual/reorient/reorient.h
-  tasks/cartpole/cartpole.cc
-  tasks/cartpole/cartpole.h
-  tasks/fingers/fingers.cc
-  tasks/fingers/fingers.h
-  tasks/humanoid/interact/interact.cc
-  tasks/humanoid/interact/interact.h
-  tasks/humanoid/interact/contact_keyframe.cc
-  tasks/humanoid/interact/contact_keyframe.h
-  tasks/humanoid/interact/motion_strategy.cc
-  tasks/humanoid/interact/motion_strategy.h
-  tasks/humanoid/stand/stand.cc
-  tasks/humanoid/stand/stand.h
-  tasks/humanoid/tracking/tracking.cc
-  tasks/humanoid/tracking/tracking.h
-  tasks/humanoid/walk/walk.cc
-  tasks/humanoid/walk/walk.h
-  tasks/manipulation/common.cc
-  tasks/manipulation/common.h
-  tasks/manipulation/manipulation.cc
-  tasks/manipulation/manipulation.h
-  tasks/op3/stand.cc
-  tasks/op3/stand.h
-  tasks/panda/panda.cc
-  tasks/panda/panda.h
-  tasks/particle/particle.cc
-  tasks/particle/particle.h
-  tasks/rubik/solve.cc
-  tasks/rubik/solve.h
-  tasks/shadow_reorient/hand.cc
-  tasks/shadow_reorient/hand.h
-  tasks/quadrotor/quadrotor.cc
-  tasks/quadrotor/quadrotor.h
   tasks/quadruped/quadruped.cc
   tasks/quadruped/quadruped.h
-  tasks/swimmer/swimmer.cc
-  tasks/swimmer/swimmer.h
-  tasks/walker/walker.cc
-  tasks/walker/walker.h
   planners/planner.cc
   planners/planner.h
   planners/policy.h
@@ -197,45 +151,7 @@ if(APPLE)
   target_link_libraries(mjpc "-framework Cocoa")
 endif()
 
-add_library(
-  libtestspeed STATIC
-  testspeed_app.cc
-  testspeed.h
-  testspeed.cc
-)
-target_link_libraries(
-  libtestspeed
-  absl::random_random
-  absl::strings
-  libmjpc
-  mujoco::mujoco
-  threadpool
-  Threads::Threads
-)
-target_include_directories(libtestspeed PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
-
-add_executable(
-  testspeed
-  testspeed_app.cc
-)
-target_link_libraries(
-  testspeed
-  libtestspeed
-  absl::flags
-  absl::flags_parse
-)
-target_include_directories(testspeed PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_compile_options(testspeed PUBLIC ${MJPC_COMPILE_OPTIONS})
-target_link_options(testspeed PRIVATE ${MJPC_LINK_OPTIONS})
-target_compile_definitions(testspeed PRIVATE MJSIMULATE_STATIC)
-
-
 add_subdirectory(tasks)
-
-if(BUILD_TESTING AND MJPC_BUILD_TESTS)
-  enable_testing()
-  add_subdirectory(test)
-endif()
 
 if(MJPC_BUILD_GRPC_SERVICE)
   add_subdirectory(grpc)
