@@ -1679,6 +1679,20 @@ void Simulate::LoadOnRenderThread() {
     this->previous_filename = this->filename;
   }
 
+  // default tracking camera for quadruped
+  if (this->m && this->d) {
+    int trunk_id = mj_name2id(this->m, mjOBJ_BODY, "trunk");
+    if (trunk_id >= 0) {
+      this->cam.type = mjCAMERA_TRACKING;
+      this->cam.trackbodyid = trunk_id;
+      this->cam.fixedcamid = -1;
+      this->cam.azimuth = -90.0;
+      this->cam.elevation = -30.0;
+      this->cam.distance = mjMAX(0.5, 2.0 * this->m->stat.extent);
+      mju_copy3(this->cam.lookat, this->d->xpos + 3 * trunk_id);
+    }
+  }
+
   // update scene
   mjv_updateScene(this->m, this->d, &this->opt, &this->pert, &this->cam, mjCAT_ALL, &this->scn);
 

@@ -195,6 +195,9 @@ class QuadrupedFlat : public Task {
     double com_vel_[2]        = {0};
     double gait_switch_time_  = 0;
 
+    // scheduled walk start
+    bool walk_start_triggered_ = false;
+
     //  ============  constants, computed in Reset()  ============
     int torso_body_id_        = -1;
     int head_site_id_         = -1;
@@ -207,6 +210,7 @@ class QuadrupedFlat : public Task {
     int amplitude_param_id_   = -1;
     int duty_param_id_        = -1;
     int arm_posture_param_id_ = -1;
+    int walk_speed_param_id_  = -1;
     int upright_cost_id_      = -1;
     int balance_cost_id_      = -1;
     int height_cost_id_       = -1;

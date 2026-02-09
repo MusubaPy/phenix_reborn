@@ -231,6 +231,15 @@ void QuadrupedFlat::TransitionLocked(mjModel* model, mjData* data) {
     }
     residual_.last_transition_time_ = residual_.phase_start_time_ =
         residual_.phase_start_ = data->time;
+    residual_.walk_start_triggered_ = false;
+  }
+
+  // ---------- scheduled Walk start ----------
+  if (!residual_.walk_start_triggered_ && data->time >= 3.0 &&
+      mode == ResidualFn::kModeQuadruped && residual_.walk_speed_param_id_ >= 0) {
+    parameters[residual_.walk_speed_param_id_] = 0.4;
+    mode = ResidualFn::kModeWalk;
+    residual_.walk_start_triggered_ = true;
   }
 
   // ---------- prevent forbidden mode transitions ----------
@@ -523,6 +532,7 @@ void QuadrupedFlat::ResetLocked(const mjModel* model) {
   residual_.amplitude_param_id_ = ParameterIndex(model, "Amplitude");
   residual_.duty_param_id_ = ParameterIndex(model, "Duty ratio");
   residual_.arm_posture_param_id_ = ParameterIndex(model, "Arm posture");
+  residual_.walk_speed_param_id_ = ParameterIndex(model, "Walk speed");
   residual_.balance_cost_id_ = CostTermByName(model, "Balance");
   residual_.upright_cost_id_ = CostTermByName(model, "Upright");
   residual_.height_cost_id_ = CostTermByName(model, "Height");
