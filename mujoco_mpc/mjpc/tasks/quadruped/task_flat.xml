@@ -30,6 +30,7 @@
     <text name="residual_list_Biped type" data="Foot Stand|Hand Stand"/>
     <numeric name="residual_Heading" data="0 -3.14 3.14" />
     <numeric name="residual_Arm posture" data=".03 0 1"/>
+    <numeric name="residual_GRF weight" data="0.05 0 10" />
 
     <!-- estimator -->
     <numeric name="estimator" data="0" />
@@ -51,8 +52,8 @@
     <light pos="0 0 1.5" dir="0 0 -1" diffuse="0.5 0.5 0.5" specular="0.3 0.3 0.3"
       directional="true" castshadow="false"/>
     <geom name="floor" size="0 0 0.1" pos="0 0 -0.01" type="plane" material="blue_grid"/>
-     <body name="goal" mocap="true" pos=".4 0 0.44">
-        <geom size="0.12" contype="0" conaffinity="0" rgba="0 1 0 .5" group="2"/>
+     <body name="goal" mocap="true" pos=".4 0 0.46">
+        <geom size="0.10" contype="0" conaffinity="0" rgba="0 1 0 .5" group="2"/>
       </body>
 
       <body name="box" mocap="true" pos="-2.5 0 0">
@@ -103,9 +104,10 @@
     <user name="Height" dim="1" user="6 1 0 3 0.04" />
     <user name="Position" dim="3" user="2 0.3 0 0.5 0.1" />
     <user name="Gait" dim="4" user="6 2 0 10 0.03" />
-    <user name="Balance" dim="2" user="2 0.2 0 0.3 0.1" />
-    <user name="Effort" dim="12" user="0 0.001 0.0 0.1" />
-    <user name="Posture" dim="12" user="0 0.2 0.0 0.1" />
+    <user name="Balance" dim="2" user="2 0.2 0 1 0.1" />
+    <user name="GRF Stabilization" dim="12" user="2 0.2 0 1 0.1" />
+    <user name="Effort" dim="12" user="0 0.0015 0.0 0.1" />
+    <user name="Posture" dim="12" user="0 0.02 0.0 0.1" />
     <user name="Orientation" dim="2" user="0 0 0 .03" />
     <user name="Angmom" dim="3" user="0 0 0 .03" />
 
@@ -134,6 +136,12 @@
     <touch name="RR_touch" site="RR"/>
     <touch name="RL_touch" site="RL"/>
 
+    <!-- GRF (force) sensors mounted at foot sites -->
+    <force name="FR_grf" site="FR"/>
+    <force name="FL_grf" site="FL"/>
+    <force name="RR_grf" site="RR"/>
+    <force name="RL_grf" site="RL"/>
+
     <!-- trace -->
     <framepos      name="trace0" objtype="site" objname="head"/>
 
@@ -145,7 +153,7 @@
 
   <keyframe>
     <key name="home"
-         qpos="0 0 0.43
+         qpos="0 0 0.46
                1 0 0 0
            0.3 0.9 -1.5
            -0.3 0.9 -1.5

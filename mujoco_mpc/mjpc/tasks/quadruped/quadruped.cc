@@ -151,6 +151,47 @@ void QuadrupedFlat::ResidualFn::Residual(const mjModel* model,
   residual[counter++] = capture_point[1] - avg_foot_pos[1];
 
 
+  // ---------- GRF stabilization ----------
+  // For each foot, penalize deviation of measured GRF from reference force:
+  // F_ref = [0, 0, m * g / n] where n is number of contacting feet.
+  // residual entries are scaled by sqrt(weight) so the cost contribution is
+  // 0.5 * ||F_grf - F_ref||^2 * weight.
+  double weight = parameters_[grf_weight_param_id_] > 0 ?
+                  parameters_[grf_weight_param_id_] : 0.0;
+  double weight_sqrt = weight > 0 ? mju_sqrt(weight) : 0.0;
+  // count contacting feet using touch sensors
+  int n_contact = 0;
+  for (const char* touch : {"FR_touch", "FL_touch", "RR_touch", "RL_touch"}) {
+    double* t = SensorByName(model, data, touch);
+    if (t && t[0] > 0) n_contact++;
+  }
+  // compute reference vertical force per contacting foot
+  double total_mass = model->body_subtreemass[torso_body_id_];
+  double f_ref_z = 0.0;
+  if (n_contact > 0) {
+    f_ref_z = total_mass * gravity_ / static_cast<double>(n_contact);
+  }
+  // read GRF sensors and add residuals
+  for (const char* sname : {"FR_grf", "FL_grf", "RR_grf", "RL_grf"}) {
+    double* f = SensorByName(model, data, sname);
+    double fx = 0.0, fy = 0.0, fz = 0.0;
+    if (f) {
+      fx = f[0]; fy = f[1]; fz = f[2];
+    }
+    if (n_contact == 0) {
+      // no contacts: do not penalize
+      residual[counter++] = 0;
+      residual[counter++] = 0;
+      residual[counter++] = 0;
+    } else {
+
+      residual[counter++] = weight_sqrt * (fx - 0.0);
+      residual[counter++] = weight_sqrt * (fy - 0.0);
+      residual[counter++] = weight_sqrt * (fz - f_ref_z);
+    }
+  }
+
+
   // ---------- Effort ----------
   mju_scl(residual + counter, data->actuator_force, 2e-2, model->nu);
   counter += model->nu;
@@ -235,9 +276,9 @@ void QuadrupedFlat::TransitionLocked(mjModel* model, mjData* data) {
   }
 
   // ---------- scheduled Walk start ----------
-  if (!residual_.walk_start_triggered_ && data->time >= 3.0 &&
+  if (!residual_.walk_start_triggered_ && data->time >= 2.0 &&
       mode == ResidualFn::kModeQuadruped && residual_.walk_speed_param_id_ >= 0) {
-    parameters[residual_.walk_speed_param_id_] = 0.4;
+    parameters[residual_.walk_speed_param_id_] = 1.0;
     mode = ResidualFn::kModeWalk;
     residual_.walk_start_triggered_ = true;
   }
@@ -533,6 +574,7 @@ void QuadrupedFlat::ResetLocked(const mjModel* model) {
   residual_.duty_param_id_ = ParameterIndex(model, "Duty ratio");
   residual_.arm_posture_param_id_ = ParameterIndex(model, "Arm posture");
   residual_.walk_speed_param_id_ = ParameterIndex(model, "Walk speed");
+  residual_.grf_weight_param_id_ = ParameterIndex(model, "GRF weight");
   residual_.balance_cost_id_ = CostTermByName(model, "Balance");
   residual_.upright_cost_id_ = CostTermByName(model, "Upright");
   residual_.height_cost_id_ = CostTermByName(model, "Height");
