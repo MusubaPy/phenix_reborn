@@ -16,6 +16,7 @@
 #define MJPC_TASKS_QUADRUPED_QUADRUPED_H_
 
 #include <memory>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,7 @@ namespace mjpc {
 
 class QuadrupedFlat : public Task {
  public:
+  ~QuadrupedFlat() override;
   std::string Name() const override;
   std::string XmlPath() const override;
   class ResidualFn : public mjpc::BaseResidualFn {
@@ -198,6 +200,13 @@ class QuadrupedFlat : public Task {
     // scheduled walk start
     bool walk_start_triggered_ = false;
 
+    // telemetry metrics
+    double margin_roll_        = 0;
+    double margin_pitch_       = 0;
+    double path_length_xy_     = 0;
+    double last_com_[3]        = {0};
+    bool has_last_com_         = false;
+
     //  ============  constants, computed in Reset()  ============
     int torso_body_id_        = -1;
     int head_site_id_         = -1;
@@ -255,6 +264,9 @@ class QuadrupedFlat : public Task {
  private:
   friend class ResidualFn;
   ResidualFn residual_;
+  FILE* metrics_log_file_ = nullptr;
+  double last_logged_time_ = -1;
+  std::string metrics_log_path_;
 };
 
 }  // namespace mjpc

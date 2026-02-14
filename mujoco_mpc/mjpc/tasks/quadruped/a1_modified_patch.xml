@@ -6,7 +6,7 @@
   <default>
     <default class="a1">
       <geom friction="0.6" margin="0.001" condim="1"/>
-      <joint damping="1" frictionloss="0.1" limited="true"/>
+      <joint damping="1" frictionloss="0.2" limited="true"/>
       <position kp="50" ctrllimited="true" forcelimited="true" ctrlrange="-6.28 6.28" forcerange="-80 80"/>
       <default class="abduction">
         <joint axis="1 0 0" damping="1" range="-0.802851 0.802851"/>
@@ -191,9 +191,9 @@
             <geom pos="0.01305 0.08795 -0.33797" quat="0.382683 0 0 0.92388" material="foot" mesh="foot" class="visual"/>
             <geom class="collision" size="0.06 0.02" pos="0.02 0 0" quat="0.5 0.5 0.5 0.5"/>
             <geom class="collision" type="box" size="0.057499 0.03375 0.019" pos="0.02 0.057499 0" quat="0.5 0.5 0.5 0.5"/>
-            <geom class="collision" size="0.0175 0.141252" pos="0.01305 0.08795 -0.168985" quat="1 0 0 1"/>
-            <geom name="FR" class="foot" pos="0.01305 0.08795 -0.31547" quat="1 0 0 1"/>
-            <site name="FR" pos="0.01305 0.08795 -0.29222" type="sphere" size=".015"/>
+            <geom class="collision" size="0.015 0.11" pos="0.00 0.1025 -0.168985" quat="1 0 0 1"/>
+            <geom name="FR" class="foot" pos="0.00675 0.09425 -0.31547" quat="1 0 0 1"/>
+            <site name="FR" pos="0.00675 0.09425 -0.31547" type="sphere" size=".031"/>
           </body>
         </body>
       </body>
@@ -226,9 +226,9 @@
             <geom pos="0.01305 -0.08795 -0.33797" quat="0.382683 0 0 -0.92388" material="foot" mesh="foot" class="visual"/>
             <geom class="collision" size="0.06 0.02" pos="0.02 0 0" quat="0.5 0.5 -0.5 -0.5"/>
             <geom class="collision" type="box" size="0.057499 0.03375 0.019" pos="0.02 -0.057499 0" quat="0.5 0.5 -0.5 -0.5"/>
-            <geom class="collision" size="0.0175 0.141252" pos="0.01305 -0.08795 -0.168985" quat="1 0 0 -1"/>
-            <geom name="FL" class="foot" pos="0.01305 -0.08795 -0.31547" quat="1 0 0 -1"/>
-            <site name="FL" pos="0.01305 -0.08795 -0.29222" type="sphere" size=".015"/>
+            <geom class="collision" size="0.015 0.11" pos="0.00 -0.1025 -0.168985" quat="1 0 0 -1"/>
+            <geom name="FL" class="foot" pos="0.00675 -0.09425 -0.31547" quat="1 0 0 -1"/>
+            <site name="FL" pos="0.00675 -0.09425 -0.31547" type="sphere" size=".031"/>
           </body>
         </body>
       </body>
@@ -261,9 +261,9 @@
             <geom pos="0.01305 -0.08795 -0.33797" quat="0.382683 0 0 -0.92388" material="foot" mesh="foot" class="visual"/>
             <geom class="collision" size="0.06 0.02" pos="0.02 0 0" quat="0.5 0.5 0.5 0.5"/>
             <geom class="collision" type="box" size="0.057499 0.03375 0.019" pos="0.02 -0.057499 0" quat="0.5 0.5 0.5 0.5"/>
-            <geom class="collision" size="0.0175 0.141252" pos="0.01305 -0.08795 -0.168985" quat="1 0 0 1"/>
-            <geom name="HR" class="foot" pos="0.01305 -0.08795 -0.31547" quat="1 0 0 1"/>
-            <site name="RR" pos="0.01305 -0.08795 -0.29222" type="sphere" size=".015"/>
+            <geom class="collision" size="0.015 0.11" pos="0.00 -0.1025 -0.168985" quat="1 0 0 1"/>
+            <geom name="HR" class="foot" pos="0.00675 -0.09425 -0.31547" quat="1 0 0 1"/>
+            <site name="RR" pos="0.00675 -0.09425 -0.31547" type="sphere" size=".031"/>
           </body>
         </body>
       </body>
@@ -296,9 +296,9 @@
             <geom pos="0.01305 0.08795 -0.33797" quat="-0.382683 0 0 -0.92388" material="foot" mesh="foot" class="visual"/>
             <geom class="collision" size="0.06 0.02" pos="0.02 0 0" quat="0.5 0.5 -0.5 -0.5"/>
             <geom class="collision" type="box" size="0.057499 0.03375 0.019" pos="0.02 0.057499 0" quat="0.5 0.5 -0.5 -0.5"/>
-            <geom class="collision" size="0.0175 0.141252" pos="0.01305 0.08795 -0.168985" quat="1 0 0 -1"/>
-            <geom name="HL" class="foot" pos="0.01305 0.08795 -0.31547" quat="1 0 0 -1"/>
-            <site name="RL" pos="0.01305 0.08795 -0.29222" type="sphere" size=".015"/>
+            <geom class="collision" size="0.015 0.11" pos="0.00 0.1025 -0.168985" quat="1 0 0 -1"/>
+            <geom name="HL" class="foot" pos="0.00675 0.09425 -0.31547" quat="1 0 0 -1"/>
+            <site name="RL" pos="0.00675 0.09425 -0.31547" type="sphere" size=".031"/>
           </body>
         </body>
       </body>

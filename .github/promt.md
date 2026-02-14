@@ -35,24 +35,10 @@
 
 ## Быстрая сборка ✅
 ```bash
-cd /workspace/mujoco_mpc/build
-# Используем GCC по умолчанию (clang-18 не доступен в контейнере)
-cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja
-cmake --build . --config=Release
+cd /workspace/mujoco_mpc/build && cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja && cmake --build . --config=Release && ./bin/mjpc 
 ```
 
-## Быстрые запуски — где что 🔧
-- Основные бинарники:
-```bash
-# Тестовые задачи (работают стабильно)
-build/bin/mjpc --task "Particle"
-build/bin/mjpc --task "Cartpole"
-
-# ВНИМАНИЕ: "Quadruped Flat" имеет проблему с segfault при запуске
-# Используйте альтернативные задачи для тестирования
-```
-
----
+cd /workspace/mujoco_mpc/build && cmake .. -DCMAKE_BUILD_TYPE:STRING=Release -G Ninja && cmake --build . --config=Release
 
 ## Сбор метрик
 

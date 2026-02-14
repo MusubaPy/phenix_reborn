@@ -14,6 +14,9 @@
 
 #include "mjpc/tasks/quadruped/quadruped.h"
 
+#include <cmath>
+#include <cstdlib>
+#include <cstdio>
 #include <string>
 
 #include <mujoco/mujoco.h>
@@ -21,10 +24,34 @@
 #include "mjpc/utilities.h"
 
 namespace mjpc {
+namespace {
+
+constexpr const char* kDefaultQuadrupedMetricsPath =
+    "/tmp/mjpc_quadruped_metrics.csv";
+
+void ComputeRollPitchMargin(const double* torso_xmat, double* margin_roll,
+                            double* margin_pitch) {
+  double roll = std::atan2(torso_xmat[7], torso_xmat[8]);
+  double pitch = std::atan2(-torso_xmat[6],
+                            std::sqrt(torso_xmat[7] * torso_xmat[7] +
+                                      torso_xmat[8] * torso_xmat[8]));
+  *margin_roll = mjPI / 2.0 - mju_abs(roll);
+  *margin_pitch = mjPI / 2.0 - mju_abs(pitch);
+}
+
+}  // namespace
+
 std::string QuadrupedFlat::XmlPath() const {
   return GetModelPath("quadruped/task_flat.xml");
 }
 std::string QuadrupedFlat::Name() const { return "Quadruped Flat"; }
+
+QuadrupedFlat::~QuadrupedFlat() {
+  if (metrics_log_file_) {
+    std::fclose(metrics_log_file_);
+    metrics_log_file_ = nullptr;
+  }
+}
 
 void QuadrupedFlat::ResidualFn::Residual(const mjModel* model,
                                          const mjData* data,
@@ -152,43 +179,62 @@ void QuadrupedFlat::ResidualFn::Residual(const mjModel* model,
 
 
   // ---------- GRF stabilization ----------
-  // For each foot, penalize deviation of measured GRF from reference force:
-  // F_ref = [0, 0, m * g / n] where n is number of contacting feet.
-  // residual entries are scaled by sqrt(weight) so the cost contribution is
-  // 0.5 * ||F_grf - F_ref||^2 * weight.
+  // Penalize deviation between ground-reaction (inferred from force sensors)
+  // and a vertical reference F_ref = [0,0, m*g / n_contact].
+  // Use touch sensors to define contact state.
   double weight = parameters_[grf_weight_param_id_] > 0 ?
                   parameters_[grf_weight_param_id_] : 0.0;
   double weight_sqrt = weight > 0 ? mju_sqrt(weight) : 0.0;
-  // count contacting feet using touch sensors
+
+  // detect contact from touch sensors (sensor reports contact state)
+  const char* grf_sensor_names[kNumFoot] = {"FL_grf", "RL_grf", "FR_grf", "RR_grf"};
+  const char* touch_sensor_names[kNumFoot] = {"FL_touch", "RL_touch", "FR_touch", "RR_touch"};
+  double grf_reaction[kNumFoot][3];
+  bool contact_flag[kNumFoot] = {};
   int n_contact = 0;
-  for (const char* touch : {"FR_touch", "FL_touch", "RR_touch", "RL_touch"}) {
-    double* t = SensorByName(model, data, touch);
-    if (t && t[0] > 0) n_contact++;
+  for (A1Foot foot : kFootAll) {
+    double* f = SensorByName(model, data, grf_sensor_names[foot]);
+    double* t = SensorByName(model, data, touch_sensor_names[foot]);
+    double sx = 0.0, sy = 0.0, sz = 0.0;
+    if (f) { sx = f[0]; sy = f[1]; sz = f[2]; }
+
+    // correct hind sensor orientation (if needed) — matches visualization logic
+    if (foot == kFootHL || foot == kFootHR) { sx = -sx; sy = -sy; }
+
+    // sensors measure force applied by robot on ground; ground reaction = -sensor
+    grf_reaction[foot][0] = -sx;
+    grf_reaction[foot][1] = -sy;
+    grf_reaction[foot][2] = -sz;
+
+    if (t && t[0] > 0) {
+      contact_flag[foot] = true;
+      n_contact++;
+    } else {
+      contact_flag[foot] = false;
+      // enforce zero GRF outside contact for cost computation
+      grf_reaction[foot][0] = 0.0;
+      grf_reaction[foot][1] = 0.0;
+      grf_reaction[foot][2] = 0.0;
+    }
   }
-  // compute reference vertical force per contacting foot
+
+  // compute vertical reference per contacting foot
   double total_mass = model->body_subtreemass[torso_body_id_];
   double f_ref_z = 0.0;
-  if (n_contact > 0) {
-    f_ref_z = total_mass * gravity_ / static_cast<double>(n_contact);
-  }
-  // read GRF sensors and add residuals
-  for (const char* sname : {"FR_grf", "FL_grf", "RR_grf", "RL_grf"}) {
-    double* f = SensorByName(model, data, sname);
-    double fx = 0.0, fy = 0.0, fz = 0.0;
-    if (f) {
-      fx = f[0]; fy = f[1]; fz = f[2];
-    }
-    if (n_contact == 0) {
-      // no contacts: do not penalize
-      residual[counter++] = 0;
-      residual[counter++] = 0;
-      residual[counter++] = 0;
-    } else {
+  if (n_contact > 0) f_ref_z = total_mass * gravity_ / static_cast<double>(n_contact);
 
-      residual[counter++] = weight_sqrt * (fx - 0.0);
-      residual[counter++] = weight_sqrt * (fy - 0.0);
-      residual[counter++] = weight_sqrt * (fz - f_ref_z);
+  // add residuals only for feet detected in contact (use ground reaction)
+  for (A1Foot foot : kFootAll) {
+    if (!contact_flag[foot]) {
+      residual[counter++] = 0;
+      residual[counter++] = 0;
+      residual[counter++] = 0;
+      continue;
     }
+
+    residual[counter++] = weight_sqrt * (grf_reaction[foot][0] - 0.0);
+    residual[counter++] = weight_sqrt * (grf_reaction[foot][1] - 0.0);
+    residual[counter++] = weight_sqrt * (grf_reaction[foot][2] - f_ref_z);
   }
 
 
@@ -264,6 +310,32 @@ void QuadrupedFlat::ResidualFn::Residual(const mjModel* model,
 
 //  ============  transition  ============
 void QuadrupedFlat::TransitionLocked(mjModel* model, mjData* data) {
+  double* compos_metric = SensorByName(model, data, "torso_subtreecom");
+  double* torso_xmat_metric = data->xmat + 9 * residual_.torso_body_id_;
+  ComputeRollPitchMargin(torso_xmat_metric, &residual_.margin_roll_,
+                         &residual_.margin_pitch_);
+
+  if (compos_metric) {
+    if (residual_.has_last_com_) {
+      double dx = compos_metric[0] - residual_.last_com_[0];
+      double dy = compos_metric[1] - residual_.last_com_[1];
+      residual_.path_length_xy_ += mju_sqrt(dx * dx + dy * dy);
+    }
+    mju_copy3(residual_.last_com_, compos_metric);
+    residual_.has_last_com_ = true;
+  }
+
+  if (metrics_log_file_ && compos_metric &&
+      (last_logged_time_ < 0 || data->time > last_logged_time_ + 1.0e-12)) {
+    std::fprintf(metrics_log_file_,
+                 "%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",
+                 data->time,
+                 compos_metric[0], compos_metric[1], compos_metric[2],
+                 residual_.margin_roll_, residual_.margin_pitch_,
+                 residual_.path_length_xy_);
+    last_logged_time_ = data->time;
+  }
+
   // ---------- handle mjData reset ----------
   if (data->time < residual_.last_transition_time_ ||
       residual_.last_transition_time_ == -1) {
@@ -446,6 +518,9 @@ constexpr float kHullRgba[4] = {0.4, 0.2, 0.8, 1};  // convex hull
 constexpr float kAvgRgba[4] = {0.4, 0.2, 0.8, 1};   // average foot position
 constexpr float kCapRgba[4] = {0.3, 0.3, 0.8, 1};   // capture point
 constexpr float kPcpRgba[4] = {0.5, 0.5, 0.2, 1};   // projected capture point
+// GRF visualization colors
+constexpr float kGrfRgba[4] = {1.0, 0.5, 0.0, 1};   // measured GRF (orange)
+constexpr float kGrfRefRgba[4] = {1.0, 1.0, 0.0, 1}; // reference GRF (green)
 
 // draw task-related geometry in the scene
 void QuadrupedFlat::ModifyScene(const mjModel* model, const mjData* data,
@@ -559,11 +634,131 @@ void QuadrupedFlat::ModifyScene(const mjModel* model, const mjData* data,
   NearestInHull(pcp2, capture, polygon, hull, num_hull);
   double pcp[3] = {pcp2[0], pcp2[1], com_ground};
   AddGeom(scene, mjGEOM_SPHERE, foot_size, pcp, /*mat=*/nullptr, kPcpRgba);
+
+  // --- GRF visualization: measured (orange) and reference (green) ---
+  double total_mass = model->body_subtreemass[residual_.torso_body_id_];
+
+  // visualization: compute a fixed scale so that mg/4 maps to kDesiredRefLength
+  // then render F_ref and measured GRF proportionally. This makes the green
+  // reference vector `vis_scale * f_ref_z` dynamic while ensuring the nominal
+  // mg/4 has length = kDesiredRefLength.
+  const double kDesiredRefLength = 0.46;      // desired length when mg/4
+  const int kNominalContacts = 4;
+  double mg_per_foot_nominal = total_mass * residual_.gravity_ / static_cast<double>(kNominalContacts);
+  double vis_scale = 0.002;                    // fallback (m / N)
+  if (mg_per_foot_nominal > 1e-8) vis_scale = kDesiredRefLength / mg_per_foot_nominal;
+  // clamp scale to reasonable bounds to avoid extreme lengths
+  vis_scale = mju_max(1e-4, mju_min(vis_scale, 0.01));
+  const mjtNum kForceWidth = ResidualFn::kFootRadius / 2;
+
+  // map feet -> sensor name (sensors are named FL/FR/RL/RR in XML)
+  const char* grf_name_for_foot[ResidualFn::kNumFoot] = {
+    /*FL*/ "FL_grf",
+    /*HL*/ "RL_grf",   // hind-left -> RL (rear-left) sensor
+    /*FR*/ "FR_grf",
+    /*HR*/ "RR_grf",   // hind-right -> RR (rear-right) sensor
+  };
+
+  // contact state from touch sensors; force magnitude from GRF sensors
+  const char* touch_name_for_foot[ResidualFn::kNumFoot] = {
+    /*FL*/ "FL_touch",
+    /*HL*/ "RL_touch",   // hind-left -> RL (rear-left) touch sensor
+    /*FR*/ "FR_touch",
+    /*HR*/ "RR_touch",   // hind-right -> RR (rear-right) touch sensor
+  };
+
+  double grf_reaction[ResidualFn::kNumFoot][3] = {};
+  bool contact_flag[ResidualFn::kNumFoot] = {};
+  int n_contact = 0;
+  for (ResidualFn::A1Foot foot : ResidualFn::kFootAll) {
+    const char* sname = grf_name_for_foot[foot];
+    const char* tname = touch_name_for_foot[foot];
+    double* f = SensorByName(model, data, sname);
+    double* t = SensorByName(model, data, tname);
+
+    double sx = 0.0;
+    double sy = 0.0;
+    double sz = 0.0;
+    if (f) {
+      sx = f[0];
+      sy = f[1];
+      sz = f[2];
+    }
+
+    bool hind_correction = (foot == ResidualFn::kFootHL || foot == ResidualFn::kFootHR);
+    if (hind_correction) {
+      sx = -sx;
+      sy = -sy;
+    }
+
+    // ground reaction is opposite to sensor force
+    grf_reaction[foot][0] = -sx;
+    grf_reaction[foot][1] = -sy;
+    grf_reaction[foot][2] = -sz;
+
+    if (t && t[0] > 0) {
+      contact_flag[foot] = true;
+      n_contact++;
+    } else {
+      contact_flag[foot] = false;
+      // enforce zero GRF outside contact for visualization
+      grf_reaction[foot][0] = 0.0;
+      grf_reaction[foot][1] = 0.0;
+      grf_reaction[foot][2] = 0.0;
+    }
+  }
+
+  // vertical reference force per contacting foot
+  double f_ref_z = 0.0;
+  if (n_contact > 0) {
+    f_ref_z = total_mass * residual_.gravity_ / static_cast<double>(n_contact);
+  }
+
+  for (ResidualFn::A1Foot foot : ResidualFn::kFootAll) {
+    if (!contact_flag[foot]) continue;
+
+    // measured GRF visualization: show ground reaction for contacting feet only
+    double grf_end[3];
+    grf_end[0] = foot_pos[foot][0] + vis_scale * grf_reaction[foot][0];
+    grf_end[1] = foot_pos[foot][1] + vis_scale * grf_reaction[foot][1];
+    grf_end[2] = foot_pos[foot][2] + vis_scale * grf_reaction[foot][2];
+    AddConnector(scene, mjGEOM_CAPSULE, kForceWidth,
+                 foot_pos[foot], grf_end, kGrfRgba);
+
+    // reference GRF: F_ref = [0, 0, m*g / n_contact]
+    if (n_contact <= 0) continue;
+    double ref_len = vis_scale * f_ref_z;
+    double ref_end[3] = {foot_pos[foot][0], foot_pos[foot][1],
+                         foot_pos[foot][2] + ref_len};
+
+    // thicker connector + visible sphere at tip to ensure visibility
+    AddConnector(scene, mjGEOM_CAPSULE, kForceWidth * 1.5, foot_pos[foot], ref_end, kGrfRefRgba);
+    double ref_tip_size[3] = {kForceWidth * 1.2, 0, 0};
+    AddGeom(scene, mjGEOM_SPHERE, ref_tip_size, ref_end, /*mat=*/nullptr, kGrfRefRgba);
+  }
 }
 
 //  ============  task-state utilities  ============
 // save task-related ids
 void QuadrupedFlat::ResetLocked(const mjModel* model) {
+  if (metrics_log_file_) {
+    std::fclose(metrics_log_file_);
+    metrics_log_file_ = nullptr;
+  }
+
+  const char* metrics_path_env = std::getenv("MJPC_QUADRUPED_LOG_PATH");
+  metrics_log_path_ =
+      (metrics_path_env && metrics_path_env[0]) ? metrics_path_env
+                                                : kDefaultQuadrupedMetricsPath;
+  metrics_log_file_ = std::fopen(metrics_log_path_.c_str(), "w");
+  if (metrics_log_file_) {
+    std::fprintf(metrics_log_file_,
+                 "time,com_x,com_y,com_z,margin_roll,margin_pitch,path_length_xy\n");
+  }
+  last_logged_time_ = -1;
+  residual_.path_length_xy_ = 0;
+  residual_.has_last_com_ = false;
+
   // ----------  task identifiers  ----------
   residual_.gait_param_id_ = ParameterIndex(model, "select_Gait");
   residual_.gait_switch_param_id_ = ParameterIndex(model, "select_Gait switch");

@@ -30,7 +30,7 @@
     <text name="residual_list_Biped type" data="Foot Stand|Hand Stand"/>
     <numeric name="residual_Heading" data="0 -3.14 3.14" />
     <numeric name="residual_Arm posture" data=".03 0 1"/>
-    <numeric name="residual_GRF weight" data="0.05 0 10" />
+    <numeric name="residual_GRF weight" data="1e-6 0 2e-5" />
 
     <!-- estimator -->
     <numeric name="estimator" data="0" />
@@ -105,8 +105,8 @@
     <user name="Position" dim="3" user="2 0.3 0 0.5 0.1" />
     <user name="Gait" dim="4" user="6 2 0 10 0.03" />
     <user name="Balance" dim="2" user="2 0.2 0 1 0.1" />
-    <user name="GRF Stabilization" dim="12" user="2 0.2 0 1 0.1" />
-    <user name="Effort" dim="12" user="0 0.0015 0.0 0.1" />
+    <user name="GRF Stabilization" dim="12" user="2 0.000 0 1 0.1" />
+    <user name="Effort" dim="12" user="0 0.000010 0.0 0.1" />
     <user name="Posture" dim="12" user="0 0.02 0.0 0.1" />
     <user name="Orientation" dim="2" user="0 0 0 .03" />
     <user name="Angmom" dim="3" user="0 0 0 .03" />
